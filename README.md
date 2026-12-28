@@ -1,31 +1,37 @@
-A Tailwind CSS plugin that lets you use "conditions" as variants.
+# tailwindcss-if
 
-For example, in a desktop app (e.g. Electron), you might want to have different styles
-depending on the platform. Using this plugin, you can do the following:
+> [!NOTE]
+> This was an experiment for Tailwind CSS 3 and was never published to npm. Tailwind CSS 4 can do the same thing in plain CSS, so you don't need it.
 
-1. Expose the value of the conditions in a parent DOM element, like `<html>` or the body.
-   It is important that all values are set in the same element. Values can be set as classes
-   (e.g. `.platform-linux`), attributes (e.g. `[data-platform="linux"]`), or anything else
-   that could be targeted with a CSS selector.
+The idea: style things based on conditions in your app, like the platform it runs on. `win:hidden` hides something on Windows, and `not-linux:hidden` hides it everywhere except on Linux.
 
-2. Use the plugin in your Tailwind CSS config, and pass it the `conditions` option, which
-   is a map of condition names to selectors. For example, you can set a property `"win"` with
-   a value of `".platform-windows"`. This will make add the `win:` and `not-win:` variants,
-   as well as making the condition available in `if-[]:` variant expressions, for example
-   `if-[win|mac]:`.
+## How to do it in Tailwind CSS 4
 
-3. Use the variants! Some examples:
-   - Hide something on Windows: `win:hidden`.
-   - Hide something for all platforms except Linux: `not-linux:hidden`.
-   - Make something bold on macOS and Windows: `if-[mac|win]:font-bold`.
+Set the condition on a parent element, for example `<html class="is-windows">`, and declare a variant for it next to your Tailwind import:
 
-The `if-[]:` variant supports:
+```css
+@import "tailwindcss";
 
-- Negation: `if-[!win]:`.
-- Conjunction ("and"): `if-[win&mac]:`.
-- Disjunction ("or"): `if-[win|mac]:`.
-- Parentheses for grouping: `if-[win|(mac&!linux)]:`.
-- Any combination of the above, for any number of conditions and levels of nesting.
+@custom-variant win (&:where(.is-windows, .is-windows *));
+@custom-variant mac (&:where(.is-mac, .is-mac *));
+@custom-variant linux (&:where(.is-linux, .is-linux *));
+```
 
-The operator precedence is left-to-right by default, but you can use parentheses to
-override it.
+Then combine them:
+
+| Condition | Classes                 |
+| --------- | ----------------------- |
+| Is        | `win:hidden`            |
+| Not       | `not-linux:hidden`      |
+| And       | `win:not-mac:hidden`    |
+| Or        | `win:hidden mac:hidden` |
+
+If you use an "or" a lot, give it its own variant:
+
+```css
+@custom-variant desktop (&:where(.is-windows, .is-windows *, .is-mac, .is-mac *));
+```
+
+For a one-off, you don't need to declare anything: `in-[.is-windows]:hidden` and `not-in-[.is-windows]:hidden` work out of the box.
+
+See the Tailwind CSS docs on [custom variants](https://tailwindcss.com/docs/adding-custom-styles#adding-custom-variants) for more.
